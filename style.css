@@ -46,7 +46,10 @@ button.act { flex: 1; padding: 16px; font-size: 18px; border-radius: 14px; borde
 button.good { background: var(--good); color: #fff; border-color: var(--good); }
 @media (prefers-color-scheme: dark) { button.good { color: #161413; } } /* white on the light green of dark mode is hard to read */
 button.bad { background: var(--bad); color: #fff; border-color: var(--bad); }
-button.speak { border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: 999px; font-size: 20px; width: 48px; height: 48px; flex: none; }
+/* 🔊: tinted in PhraseBook's red, with a red edge and a little lift, so a first-time visitor sees it's a button */
+button.speak { border: 2px solid color-mix(in srgb, var(--accent) 85%, var(--line)); background: color-mix(in srgb, var(--accent) 22%, var(--card)); color: var(--fg);
+  border-radius: 999px; font-size: 20px; width: 48px; height: 48px; flex: none; box-shadow: 0 1px 4px rgb(0 0 0 / .14); }
+button.speak:active { background: color-mix(in srgb, var(--accent) 38%, var(--card)); }
 .choice { display: flex; gap: 8px; align-items: stretch; margin-top: 8px; }
 .choice .pick { flex: 1; text-align: start; padding: 13px 16px; font-size: 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
 .choice .pick.right { border-color: var(--good); background: color-mix(in srgb, var(--good) 22%, var(--card)); }
@@ -345,7 +348,7 @@ dialog.feedback .fbrow .act { padding: 12px 8px; font-size: 16px; }
 dialog.feedback .note { margin-bottom: 0; overflow-wrap: anywhere; }
 /* Listening only in the quiz: the choice being played */
 .choice.speaking .pick { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
-.choice.speaking .speak { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--card)); }
+.choice.speaking .speak { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 45%, var(--card)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); }
 /* Badges: one collapsed section per language, its badges in a row beside its name */
 details.blang { margin: 10px 0; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
 details.blang > summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; list-style: none; }
