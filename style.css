@@ -379,3 +379,21 @@ details.release .change:last-child { padding-bottom: 12px; }
 /* Donate opens Ko-fi in a new tab, so it is a link, dressed as the green button */
 a.act { display: block; padding: 16px; font-size: 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--fg); text-align: center; text-decoration: none; }
 a.act.good { background: var(--good); color: #fff; border-color: var(--good); }
+/* the smaller groups inside a big topic (Greetings, Courtesy...) */
+h3.subgroup { margin: 18px 0 2px; font-size: 15px; font-weight: 700; color: var(--accent); }
+/* Learn: the sets, done (green), next (red edge), and still to come (locked, faded) */
+.lprog.lhead .bar { flex: 1 1 auto; }
+.card.lnext { min-height: 0; padding: 16px; gap: 8px; margin: 14px 0; align-items: stretch; text-align: left; }
+.card.lnext p { margin: 0; font-size: 17px; }
+.card.lnext .big { text-align: center; }
+.lsets { display: grid; gap: 8px; margin-bottom: 24px; }
+.lset { display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--fg); font: inherit; }
+.lset .lnum { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--line); }
+.lset .ltext { display: grid; gap: 2px; min-width: 0; }
+.lset .note { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lset.done .lnum { background: var(--good); color: var(--card); }
+.lset.next { border: 2px solid var(--accent); }
+.lset.next .lnum { background: var(--accent); color: #fff; }
+.lset.later { opacity: .55; }
+.card.meet { min-height: 0; padding: 22px 16px; gap: 10px; }
+.card.meet .big { font-size: 32px; }

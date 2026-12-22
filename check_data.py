@@ -155,7 +155,7 @@ def main() -> int:
 
     # the app's own words: each language you can know translates them in lang/<code>/for-<code>/ui.json; one it
     # misses shows in English, so that is a warning rather than a problem
-    app_text = (ROOT / "app.js").read_text(encoding="utf-8")
+    app_text = "\n".join((ROOT / f).read_text(encoding="utf-8") for f in ("app.js", "learn.js"))
     keys = set(re.findall(r'data-t(?:-aria)?="([^"]+)"', (ROOT / "index.html").read_text(encoding="utf-8")))
     for call in t_calls(app_text):  # every quoted text in a t(...) call, such as both sides of t(many ? "..." : "...")
         keys |= set(re.findall(r'"((?:[^"\\]|\\.)*)"', call.split(", {")[0]))

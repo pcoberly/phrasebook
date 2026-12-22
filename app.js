@@ -1,7 +1,7 @@
 "use strict";
 
 // This copy of the app's version. It must match CACHE in sw.js; a newer CACHE on the server means an update.
-const VERSION = "phrasebook-v120";
+const VERSION = "phrasebook-v121";
 // The version people see: release.revision, such as 0.7.42. VERSION counts every release (it is what tells the app an
 // update is waiting); each release starts at its first VERSION number, and the revision counts on from there.
 // A new release (0.8, or 1.0) is one more line here, with the first VERSION number that belongs to it.
@@ -508,6 +508,12 @@ const RTL_RUN = /[\u0590-\u08FF\uFB1D-\uFEFC]+(?:[\s.,…-]+[\u0590-\u08FF\uFB1D
 const noteText = (s) => esc(s).replace(RTL_RUN, "<bdi>$&</bdi>");
 // topics are stored as slugs ("getting-around") and shown as names ("Getting Around")
 const topicName = (c) => c.replace(/-/g, " ").replace(/\b\w/g, (m) => m.toUpperCase());
+// the smaller groups inside a big topic (phrases.json "group"), shown as headings in the List and used by Learn
+const GROUP_NAMES = {
+  greetings: () => t("Greetings"), courtesy: () => t("Courtesy"), stuck: () => t("When you're stuck"), smalltalk: () => t("Small talk"),
+  ordering: () => t("Ordering"), plate: () => t("On the plate"), drinks: () => t("Drinks"), table: () => t("At the table"),
+};
+const groupName = (g) => (GROUP_NAMES[g] ? GROUP_NAMES[g]() : g);
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 // pronunciation block: "sounds like" spelling, tones when the language has them, and a usage note
 function pron(p) {
@@ -933,7 +939,7 @@ function renderList() {
   }
   main.innerHTML = draftBanner() + Object.entries(groups).map(([c, ps]) => `
     <h2 class="group">${esc(t(topicName(c)))}</h2>
-    ${ps.map((p) => entryHtml(p, fromFirst, true, true)).join("")}`).join("") + `
+    ${ps.map((p, i) => (p.group && p.group !== ps[i - 1]?.group && !state.query ? `<h3 class="subgroup">${esc(groupName(p.group))}</h3>` : "") + entryHtml(p, fromFirst, true, true)).join("")}`).join("") + `
     <div class="row sticky"><button class="act${playing ? "" : " good"}" id="playall">${playing ? t("⏸ Pause") : t("▶ Play all")}</button></div>`;
   wireSpeakButtons();
   // changed in place, so the List doesn't jump
@@ -1349,6 +1355,7 @@ function render() {
   if (state.firstRun) { renderWelcome(); return; }
   if (state.mode === "cards") renderCard();
   else if (state.mode === "quiz") renderQuiz();
+  else if (state.mode === "learn") renderLearn();
   else if (state.mode === "list") renderList();
   else if (state.mode === "guide") renderGuide();
   else if (state.mode === "changes") renderChanges();
