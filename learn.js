@@ -43,6 +43,17 @@ function learnState() {
 }
 const saveLearn = (s) => store.set(learnKey(state.lang.code), s);
 
+// The writing, for a language not written in the Latin alphabet (Japanese, Thai, Arabic...): many learners only want to
+// say and understand the phrases, not read them. Off by default: Learn then uses the sounds-like spelling (konnichiwa)
+// and the audio, and the switch on the Learn page shows the writing too. Per language.
+const otherScript = () => state.phrases.some((p) => /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(p.text));
+const writingKey = (code) => "phrasebook-learn-writing-" + code;
+const showWriting = () => !otherScript() || store.get(writingKey(state.lang.code), false);
+// the phrase as Learn shows it: the writing, then how to say it; without the writing, the sounds-like spelling, big
+const learnBig = (p) => (showWriting() || !p.say ? `<div class="big">${natFilled(p)}</div>${pron(p)}` : `<div class="big say">${esc(p.say)}</div>${pron({ ...p, say: "" })}`);
+// a phrase as one of the choices
+const learnChoice = (p) => (showWriting() || !p.say ? nat(p.text) : `<span class="say">${esc(p.say)}</span>`);
+
 // The round on screen (not stored: closing the app keeps each phrase's count, and the round picks up from there)
 let lesson = null; // { set, phrases, step: "meet" | "practice" | "done", meet, streak, last, again }
 
@@ -72,6 +83,8 @@ function renderLearnHome() {
   main.innerHTML = `
     <h2 class="group">${t("Learn {name}", { name })}</h2>
     <p class="note">${t("A few phrases at a time, the most useful first. Meet them, then practice until you know them, then go on to the next set.")}</p>
+    ${otherScript() ? `<label class="check lwriting"><input type="checkbox" id="lwriting"${showWriting() ? " checked" : ""}> ${t("Show the {name} writing", { name })}</label>
+    <p class="note">${showWriting() ? t("The phrases are shown in {name} writing, with how to say them.", { name }) : t("You learn to say and understand the phrases, from the sounds-like spelling and the audio.")}</p>` : ""}
     <div class="lprog lhead"><span class="bar"><span style="width:${Math.round((100 * done) / sets.length)}%"></span></span><span>${t("{done} of {all} sets", { done, all: sets.length })}</span></div>
     ${done < sets.length ? `
     <div class="card lnext">
@@ -80,6 +93,7 @@ function renderLearnHome() {
       <button class="act good" id="lstart">${Object.keys(s.streak).length ? t("Continue") : t("Start")}</button>
     </div>` : `<div class="card lnext"><div class="big">🎉</div><p>${t("You've learned every set. Practice any of them again below, or use Cards and the Quiz to keep them fresh.")}</p></div>`}
     <div class="lsets">${sets.map(row).join("")}</div>`;
+  if ($("#lwriting")) $("#lwriting").onchange = (e) => { store.set(writingKey(state.lang.code), e.target.checked); renderLearn(); };
   if ($("#lstart")) $("#lstart").onclick = () => startSet(done, false);
   main.querySelectorAll(".lset.done").forEach((b) => b.onclick = () => startSet(+b.dataset.set, true));
 }
@@ -106,8 +120,7 @@ function renderMeet() {
     <div class="bar"><i style="width:${Math.round((100 * lesson.meet) / lesson.phrases.length)}%"></i></div>
     <div class="card meet">
       <div class="label">${own(p.known)}</div>
-      <div class="big">${natFilled(p)}</div>
-      ${pron(p)}
+      ${learnBig(p)}
       <button class="speak" id="say" aria-label="${t("Play")}">🔊</button>
     </div>
     <div class="detail">${noteOf(p)}</div>
@@ -168,7 +181,7 @@ function renderPractice() {
       const div = document.createElement("div");
       div.className = "choice";
       div.dataset.id = o.id;
-      div.innerHTML = `<button class="pick"${hear ? "" : rtlAttr()}>${hear ? own(o.known) : nat(o.text)}</button>`;
+      div.innerHTML = `<button class="pick"${hear || !showWriting() ? "" : rtlAttr()}>${hear ? own(o.known) : learnChoice(o)}</button>`;
       div.querySelector(".pick").onclick = () => {
         if (done) return;
         done = true;
@@ -177,7 +190,7 @@ function renderPractice() {
         [...box.children].forEach((c, j) => { if (opts[j].id === p.id) c.querySelector(".pick").classList.add("right"); });
         if (!ok) div.querySelector(".pick").classList.add("wrong");
         if (!hear) autoSpeak(p);
-        $("#reveal").innerHTML = (hear ? `<div class="big">${natFilled(p)}</div>` : "") + pron(p);
+        $("#reveal").innerHTML = hear ? learnBig(p) : showWriting() ? pron(p) : "";
         $("#nextrow").classList.remove("hidden");
       };
       box.appendChild(div);
@@ -196,7 +209,7 @@ function renderPractice() {
       </div>`;
     $("#show").onclick = () => {
       $("#showrow").remove();
-      $("#reveal").innerHTML = `<div class="big">${natFilled(p)}</div>${pron(p)}<button class="speak" id="say" aria-label="${t("Play")}">🔊</button>`;
+      $("#reveal").innerHTML = `${learnBig(p)}<button class="speak" id="say" aria-label="${t("Play")}">🔊</button>`;
       $("#say").onclick = () => speak(p);
       autoSpeak(p);
       $("#grades").classList.remove("hidden");

@@ -60,3 +60,23 @@ test("a miss starts that phrase over, and a set under way carries on after a rel
   assert.strictEqual(await page.locator(".card.meet").count(), 0, "no introductions the second time");
   assert.strictEqual(await page.locator(".card.q").count(), 1);
 });
+
+test("Japanese without the writing: the sounds-like spelling, until the switch shows the writing", async () => {
+  const page = await open();
+  await page.locator(".tab[data-mode='learn']").click();
+  assert.strictEqual(await page.locator("#lwriting").isChecked(), false, "off to start with");
+  await page.locator("#lstart").click();
+  assert.strictEqual(await page.locator(".card.meet .big").innerText(), "konnichiwa");
+  await page.locator("#lquit").click();
+  await page.locator("#lwriting").check();
+  assert.strictEqual(await stored(page, "learn-writing-ja"), true);
+  await page.locator("#lstart").click();
+  assert.strictEqual(await page.locator(".card.meet .big").innerText(), "こんにちは");
+  assert.deepStrictEqual(page.errors, []);
+});
+
+test("a language in the Latin alphabet has no switch", async () => {
+  const page = await open({ lang: "es" });
+  await page.locator(".tab[data-mode='learn']").click();
+  assert.strictEqual(await page.locator("#lwriting").count(), 0);
+});
