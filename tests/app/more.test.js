@@ -42,6 +42,9 @@ test("the Guide shows the language's pronunciation guide", async () => {
 test("the Mandarin guide plays each tone, and all of them in a row", async () => {
   const page = await open({ lang: "zh", storage: { voice: "m" } });
   await page.locator(".tab[data-mode='guide']").click();
+  await page.locator("svg.pitch path").first().waitFor(); // the pitch lines, one beside each sound
+  assert.strictEqual(await page.locator("svg.pitch").count(), await page.locator("[data-sound]").count());
+  assert.strictEqual(await page.locator("svg.pitch.wide").count(), 1, "a wide one under Hear all the tones");
   await page.locator("[data-sound='tone-3']").click();
   await page.waitForFunction(() => window.__played.some((s) => s.startsWith("blob:")));
   const fetched = [];

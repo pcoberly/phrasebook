@@ -1,8 +1,9 @@
 {
- "bytes": 2968251,
+ "bytes": 2982368,
  "files": {
   "lang/vi/phrases.json": "22d5fece63a6",
-  "lang/vi/guide.html": "c1e18034193e",
+  "lang/vi/guide.html": "562e8bd6997d",
+  "lang/vi/shapes.json": "d9ec31f91a4f",
   "audio/vi/f/hello.mp3": "ca6fa4e43495",
   "audio/vi/f/good-morning.mp3": "cadcd172041e",
   "audio/vi/f/good-night.mp3": "13060e806e87",

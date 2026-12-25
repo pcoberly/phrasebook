@@ -1,7 +1,7 @@
 "use strict";
 
 // This copy of the app's version. It must match CACHE in sw.js; a newer CACHE on the server means an update.
-const VERSION = "phrasebook-v124";
+const VERSION = "phrasebook-v125";
 // The version people see: release.revision, such as 0.7.42. VERSION counts every release (it is what tells the app an
 // update is waiting); each release starts at its first VERSION number, and the revision counts on from there.
 // A new release (0.8, or 1.0) is one more line here, with the first VERSION number that belongs to it.
@@ -165,6 +165,7 @@ if ("speechSynthesis" in window) speechSynthesis.addEventListener("voiceschanged
 const tapPlayer = new Audio();
 const TAP_LEAD = 0.4; // seconds of hum before the phrase: the phrase usually loads before the hum has got going
 let tapUrl = null;
+let spokenVoice = "f"; // the voice of the last tap, which "Mixed" picks at random: the guide draws that voice's pitch line
 let tapRun = 0; // a newer tap (or Play all) makes an older one's phrase, still loading, never play
 function stopSpeaking() {
   tapRun++;
@@ -186,6 +187,7 @@ function speak(p) {
   const run = tapRun;
   const pref = state.settings.voice;
   const voice = pref === "mixed" ? (Math.random() < 0.5 ? "f" : "m") : pref;
+  spokenVoice = voice;
   const rate = parseFloat(state.settings.speed) || 1;
   tapPlayer.src = SILENCE;
   tapPlayer.playbackRate = 1;
@@ -1208,7 +1210,11 @@ async function renderGuide() {
     if (state.mode === "guide" && state.lang.code === code) {
       main.innerHTML = html;
       // sounds of the language on their own, such as each Mandarin tone (lang/<code>/sounds.json), played like a phrase
-      main.querySelectorAll("[data-sound]").forEach((btn) => btn.onclick = () => speak({ id: "sound-" + btn.dataset.sound, text: btn.dataset.text || "" }));
+      main.querySelectorAll("[data-sound]").forEach((btn) => btn.onclick = () => {
+        speak({ id: "sound-" + btn.dataset.sound, text: btn.dataset.text || "" });
+        followPitch(btn);
+      });
+      drawPitchLines(code);
     }
   } catch {
     if (state.mode === "guide") main.innerHTML = `<p class="note">${t("The guide isn't available offline until {name} has finished downloading.", { name: esc(langName(state.lang)) })}</p>`;
@@ -1275,6 +1281,95 @@ function goTo(mode) {
 }
 const backToMore = () => `<button class="mini ghost backbtn" id="back">‹ ${t("More")}</button>`;
 const wireBack = () => { $("#back").onclick = () => goTo("more"); };
+
+// The pitch line beside each of a guide's sounds: the voice's pitch through the clip, higher up for a higher voice,
+// measured when the audio was made (lang/<code>/shapes.json), with a dot that follows the sound as it plays. All the
+// lines of a voice share one scale, so a high tone sits higher than a low one.
+let shapes = null; // { code, f: { name: { points } }, m: ... }
+async function drawPitchLines(code) {
+  if (!main.querySelector("[data-sound]")) return;
+  try {
+    if (shapes?.code !== code) shapes = { code, ...(await (await fetch(`lang/${code}/shapes.json`)).json()) };
+  } catch { return; } // no lines: the buttons still play
+  if (state.mode !== "guide" || state.lang.code !== code) return;
+  const voice = state.settings.voice === "m" ? "m" : "f";
+  main.querySelectorAll("[data-sound]").forEach((btn) => drawPitchLine(btn, voice));
+}
+function pitchScale(voice) {
+  const all = Object.entries(shapes[voice]).filter(([n]) => n !== "tones").flatMap(([, s]) => s.points.filter(Boolean).map((p) => p[1]));
+  return [Math.min(...all) - 1, Math.max(...all) + 1];
+}
+function drawPitchLine(btn, voice) {
+  const shape = shapes?.[voice]?.[btn.dataset.sound];
+  if (!shape || !shape.points.length) return;
+  const wide = btn.classList.contains("act");
+  const [w, h] = wide ? [320, 60] : [72, 38];
+  const [lo, hi] = pitchScale(voice);
+  const pts = shape.points;
+  // time along the line, with long pauses (between the tones of Hear all the tones) drawn short
+  const GAP = 0.12;
+  const knots = []; // [time, drawn time] where a pause was shortened
+  let last = null, cut = 0;
+  for (const p of pts) {
+    if (!p) continue;
+    if (last !== null && p[0] - last > GAP) { cut += p[0] - last - GAP; knots.push([p[0], cut]); }
+    last = p[0];
+  }
+  const drawn = (t) => t - (knots.filter(([at]) => at <= t).pop()?.[1] || 0);
+  const t0 = pts[0][0], t1 = pts[pts.length - 1][0], span = drawn(t1) - drawn(t0) || 1;
+  const x = (t) => 3 + ((drawn(t) - drawn(t0)) / span) * (w - 6);
+  const y = (v) => 3 + (1 - (v - lo) / (hi - lo)) * (h - 6);
+  let d = "", pen = false;
+  for (const p of pts) {
+    if (!p) { pen = false; continue; }
+    d += `${pen ? "L" : "M"}${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`;
+    pen = true;
+  }
+  let svg = btn.__pitch;
+  if (!svg) {
+    svg = btn.__pitch = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.classList.add("pitch");
+    if (wide) svg.classList.add("wide");
+    svg.setAttribute("aria-hidden", "true");
+    if (wide) (btn.closest("p") || btn).after(svg); // the wide line under its button's row
+    else {
+      const pair = document.createElement("span"); // a 🔊 and its line stay together
+      pair.className = "sound";
+      btn.before(pair);
+      pair.append(btn, svg);
+    }
+  }
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  svg.innerHTML = `<path d="${d}"/><circle r="${wide ? 5 : 3.5}"/>`;
+  svg.dataset.voice = voice;
+  svg.__map = { t0, t1, x, y, pts };
+}
+// move the dot along the line in step with the sound (the hum in front of it lasts TAP_LEAD)
+function followPitch(btn) {
+  const run = tapRun;
+  const started = performance.now();
+  const step = () => {
+    if (run !== tapRun || !btn.isConnected) return;
+    if (btn.__pitch && btn.__pitch.dataset.voice !== spokenVoice) drawPitchLine(btn, spokenVoice);
+    const map = btn.__pitch?.__map;
+    const dot = btn.__pitch?.querySelector("circle");
+    const playing = tapPlayer.src.startsWith("blob:") && !tapPlayer.paused;
+    if (map && dot && playing) {
+      const rate = parseFloat(state.settings.speed) || 1;
+      const t = tapPlayer.currentTime - TAP_LEAD * rate;
+      const p = map.pts.filter(Boolean).reduce((best, q) => (Math.abs(q[0] - t) < Math.abs(best[0] - t) ? q : best));
+      const on = t >= map.t0 - 0.02 && t <= map.t1 + 0.02 && Math.abs(p[0] - t) < 0.05;
+      if (on) { dot.setAttribute("cx", map.x(p[0])); dot.setAttribute("cy", map.y(p[1])); }
+      dot.classList.toggle("on", on);
+    }
+    if ((tapPlayer.ended && tapPlayer.src.startsWith("blob:")) || (!playing && performance.now() - started > 4000)) {
+      dot?.classList.remove("on");
+      return;
+    }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 
 // ---------- first run: choose a language ----------
 // one language to choose: its name, its own name, and a › — the whole row is the button. While it downloads, the

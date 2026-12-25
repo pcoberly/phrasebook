@@ -14,6 +14,7 @@ A language can also have sounds for its guide (lang/<lang>/sounds.json), such as
 clip from several, with a pause between (Hear all the tones); that needs ffmpeg. "rate" and "voices" can differ
 from the phrases': a single syllable is easier to hear said slowly, and some voices say one better than others
 (the Mandarin male voice for phrases reads a lone 妈 low and falling, where a first tone is high and level).
+Each sound's pitch line, which the guide draws beside its 🔊, goes in lang/<lang>/shapes.json (needs numpy).
 
 Usage:  python generate_audio.py [--lang ja] [--force]
 """
@@ -154,6 +155,62 @@ async def make_sounds(code: str, language: dict, hashes: dict, force: bool) -> i
     return made
 
 
+def pitch_shape(path: Path) -> dict:
+    """The voice's pitch through a clip, for the line the guide draws beside it: [time in s, semitones above 100 Hz]
+    every 20 ms while the voice sounds, with null where it stops (the catch in the Vietnamese broken tone, the gap
+    between two tones). Pitch by autocorrelation, with the octave slips it is prone to on low voices taken out."""
+    import numpy as np  # only needed for the guide's sounds
+
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
+                         capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, np.int16).astype(float)
+    sr, win, hop = 16000, 640, 160
+    lo, hi = sr // 500, sr // 60
+    loud = max(np.sqrt((x[i:i + win] ** 2).mean()) for i in range(0, len(x) - win, hop))
+    frames = []
+    for i in range(0, len(x) - win, hop):
+        s = x[i:i + win] - x[i:i + win].mean()
+        hz = None
+        if np.sqrt((s ** 2).mean()) > loud * 0.08:
+            ac = np.correlate(s, s, "full")[win - 1:]
+            lag = lo + int(np.argmax(ac[lo:hi]))
+            if ac[lag] / ac[0] > 0.5:
+                for d in (2, 3):  # a peak at half or a third of the lag is the true pitch
+                    short = int(round(lag / d))
+                    if short >= lo and ac[short] > 0.85 * ac[lag]:
+                        lag = short
+                        break
+                hz = sr / lag
+        frames.append(None if hz is None else 12 * np.log2(hz / 100))
+    # drop a value far from its neighbors (an octave slip), and lone ones
+    clean = []
+    for i, v in enumerate(frames):
+        near = [w for w in frames[max(0, i - 5):i + 6] if w is not None]
+        clean.append(v if v is not None and len(near) >= 4 and abs(v - float(np.median(near))) < 3 else None)
+    points = []
+    for i in range(0, len(clean), 2):  # every 20 ms
+        pair = [v for v in clean[i:i + 2] if v is not None]
+        t = round((i * hop + win / 2) / sr, 2)
+        points.append([t, round(sum(pair) / len(pair), 1)] if pair else None)
+    while points and points[0] is None:
+        points.pop(0)
+    while points and points[-1] is None:
+        points.pop()
+    return {"points": [p if p else None for p in points]}
+
+
+def write_shapes(code: str):
+    """lang/<code>/shapes.json: the pitch line of each guide sound, for each voice."""
+    spec = guide_sounds(code)
+    if not spec:
+        return
+    names = [*spec.get("sounds", {}), *spec.get("joined", {})]
+    shapes = {folder: {n: pitch_shape(AUDIO / code / folder / f"sound-{n}.mp3") for n in names} for folder in ("f", "m")}
+    (ROOT / "lang" / code / "shapes.json").write_text(
+        "{\n" + ",\n".join(f' "{folder}": {{\n' + ",\n".join(f'  "{n}": {json.dumps(s, separators=(",", ":"))}' for n, s in v.items()) + "\n }"
+                           for folder, v in shapes.items()) + "\n}\n", encoding="utf-8")
+
+
 def file_hash(path: Path):
     data = path.read_bytes()
     if path.suffix in (".json", ".html"):
@@ -169,7 +226,7 @@ def build_pack(code: str, texts: dict, shared_ids: list) -> int:
     Files written for speakers of another language (lang/<code>/for-<base>/: notes, "sounds like" spellings and a
     guide for, say, Spanish speakers, or a language's own interface text) are listed apart under "forBase", so a
     device downloads them only while that is the language it speaks."""
-    paths = [ROOT / "lang" / code / "phrases.json", ROOT / "lang" / code / "guide.html"]
+    paths = [ROOT / "lang" / code / "phrases.json", ROOT / "lang" / code / "guide.html", ROOT / "lang" / code / "shapes.json"]
     for folder in ("f", "m"):
         paths += [AUDIO / code / folder / f"{i}.mp3" for i in shared_ids if i in texts]
         spec = guide_sounds(code)
@@ -209,6 +266,7 @@ async def main():
         if not args.lang or args.lang == code:
             made = await make_audio(code, language, texts, shared_ids, hashes, args.force)
             made += await make_sounds(code, language, hashes, args.force)
+            write_shapes(code)
         language["bytes"] = build_pack(code, texts, shared_ids)
         print(f"{code}: {made} generated, pack is {language['bytes'] / 1e6:.2f} MB")
 
