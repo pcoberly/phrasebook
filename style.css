@@ -402,3 +402,5 @@ h3.subgroup { margin: 18px 0 2px; font-size: 15px; font-weight: 700; color: var(
 .choice .pick .say { font-style: normal; color: inherit; }
 .lwriting { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-weight: 600; }
 .lwriting + .note { margin-top: 4px; }
+/* a guide's 🔊 inside a table, next to its example (each Mandarin tone) */
+button.speak.small { width: 36px; height: 36px; font-size: 16px; vertical-align: middle; margin: 2px 0 2px 4px; }

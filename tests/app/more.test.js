@@ -39,6 +39,19 @@ test("the Guide shows the language's pronunciation guide", async () => {
   assert.match(await page.locator("main").innerText(), /Finnish/);
 });
 
+test("the Mandarin guide plays each tone, and all of them in a row", async () => {
+  const page = await open({ lang: "zh", storage: { voice: "m" } });
+  await page.locator(".tab[data-mode='guide']").click();
+  await page.locator("[data-sound='tone-3']").click();
+  await page.waitForFunction(() => window.__played.some((s) => s.startsWith("blob:")));
+  const fetched = [];
+  page.on("request", (r) => fetched.push(new URL(r.url()).pathname));
+  await page.locator("[data-sound='tones']").click();
+  await page.waitForFunction(() => window.__played.filter((s) => s.startsWith("blob:")).length >= 2);
+  assert.ok(fetched.some((p) => p.endsWith("/audio/zh/m/sound-tones.mp3")), fetched.join(" "));
+  assert.deepStrictEqual(page.errors, []);
+});
+
 test("Share shows a QR code that works offline, and Send the link", async () => {
   const page = await open();
   await page.locator(".tab[data-mode='more']").click();

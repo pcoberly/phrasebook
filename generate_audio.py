@@ -9,6 +9,12 @@ app uses to download or update just that language, and records each language's s
 languages.json. Last it does the same for English (audio/en/, lang/en/pack.json), which every
 language shares for Play all.
 
+A language can also have sounds for its guide (lang/<lang>/sounds.json), such as each Mandarin tone on its own:
+"sounds" maps a name to the text to say, and each is made as audio/<lang>/<f|m>/sound-<name>.mp3. "joined" makes one
+clip from several, with a pause between (Hear all the tones); that needs ffmpeg. "rate" and "voices" can differ
+from the phrases': a single syllable is easier to hear said slowly, and some voices say one better than others
+(the Mandarin male voice for phrases reads a lone 妈 low and falling, where a first tone is high and level).
+
 Usage:  python generate_audio.py [--lang ja] [--force]
 """
 import argparse
@@ -17,6 +23,7 @@ import hashlib
 import json
 import os
 import ssl
+import subprocess
 from pathlib import Path
 
 import edge_tts
@@ -25,7 +32,8 @@ import edge_tts.communicate
 # edge-tts trusts only certifi's certificates. Behind a proxy that re-signs HTTPS (as in a Claude Code
 # cloud session) it must trust the proxy's certificate instead, which SSL_CERT_FILE points to.
 if os.environ.get("SSL_CERT_FILE"):
-    edge_tts.communicate._SSL_CTX = ssl.create_default_context(cafile=os.environ["SSL_CERT_FILE"])
+    # (older versions call it _SSL_CTX, newer ones SSL_CTX, imported from edge_tts.network)
+    edge_tts.communicate._SSL_CTX = edge_tts.communicate.SSL_CTX = ssl.create_default_context(cafile=os.environ["SSL_CERT_FILE"])
 
 ROOT = Path(__file__).parent
 LANGUAGES = ROOT / "languages.json"
@@ -89,6 +97,63 @@ async def make_audio(code: str, language: dict, texts: dict, shared_ids: list, h
     return made
 
 
+async def say(text: str, voice: str, rate: str, out: Path, label: str):
+    for attempt in range(8):  # the service sometimes answers 503 or nothing under load
+        try:
+            await edge_tts.Communicate(text, voice, rate=rate, volume=VOLUME).save(str(out))
+            return
+        except Exception as err:
+            if attempt == 7:
+                raise
+            print(f"retrying {label} ({err.__class__.__name__})")
+            await asyncio.sleep(5 * (attempt + 1))
+
+
+def guide_sounds(code: str) -> dict:
+    path = ROOT / "lang" / code / "sounds.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+async def make_sounds(code: str, language: dict, hashes: dict, force: bool) -> int:
+    """The guide's sounds (see the top of this file)."""
+    spec = guide_sounds(code)
+    if not spec:
+        return 0
+    made = 0
+    rate = spec.get("rate", language.get("rate", RATE))
+    for folder, voice in {**language["voices"], **spec.get("voices", {})}.items():
+        (AUDIO / code / folder).mkdir(parents=True, exist_ok=True)
+        for name, text in spec.get("sounds", {}).items():
+            digest = hashlib.sha1(f"{voice}|{rate}|{VOLUME}|{text}".encode("utf-8")).hexdigest()
+            out = AUDIO / code / folder / f"sound-{name}.mp3"
+            hkey = f"{code}/{folder}/sound-{name}"
+            if force or not out.exists() or hashes.get(hkey) != digest:
+                await say(text, voice, rate, out, hkey)
+                hashes[hkey] = digest
+                write_json(HASHES, hashes, indent=1)
+                made += 1
+                print(f"made {hkey}: {text}")
+        for name, parts in spec.get("joined", {}).items():
+            srcs = [AUDIO / code / folder / f"sound-{p}.mp3" for p in parts]
+            digest = hashlib.sha1("|".join(hashes.get(f"{code}/{folder}/sound-{p}", "") for p in parts).encode()).hexdigest()
+            out = AUDIO / code / folder / f"sound-{name}.mp3"
+            hkey = f"{code}/{folder}/sound-{name}"
+            if force or not out.exists() or hashes.get(hkey) != digest:
+                # each clip, then 0.6 s of quiet, all in one mono MP3 like the voices' own
+                inputs, chain = [], ""
+                for i, src in enumerate(srcs):
+                    inputs += ["-i", str(src)]
+                    chain += f"[{i}:a]apad=pad_dur=0.6[a{i}];"
+                chain += "".join(f"[a{i}]" for i in range(len(srcs))) + f"concat=n={len(srcs)}:v=0:a=1[out]"
+                subprocess.run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", chain, "-map", "[out]",
+                                "-ac", "1", "-ar", "24000", "-b:a", "48k", str(out)], check=True)
+                hashes[hkey] = digest
+                write_json(HASHES, hashes, indent=1)
+                made += 1
+                print(f"made {hkey}: {' + '.join(parts)}")
+    return made
+
+
 def file_hash(path: Path):
     data = path.read_bytes()
     if path.suffix in (".json", ".html"):
@@ -107,6 +172,8 @@ def build_pack(code: str, texts: dict, shared_ids: list) -> int:
     paths = [ROOT / "lang" / code / "phrases.json", ROOT / "lang" / code / "guide.html"]
     for folder in ("f", "m"):
         paths += [AUDIO / code / folder / f"{i}.mp3" for i in shared_ids if i in texts]
+        spec = guide_sounds(code)
+        paths += [AUDIO / code / folder / f"sound-{n}.mp3" for n in [*spec.get("sounds", {}), *spec.get("joined", {})]]
     files, total = {}, 0
     for path in paths:
         if path.exists():
@@ -141,6 +208,7 @@ async def main():
         made = 0
         if not args.lang or args.lang == code:
             made = await make_audio(code, language, texts, shared_ids, hashes, args.force)
+            made += await make_sounds(code, language, hashes, args.force)
         language["bytes"] = build_pack(code, texts, shared_ids)
         print(f"{code}: {made} generated, pack is {language['bytes'] / 1e6:.2f} MB")
 

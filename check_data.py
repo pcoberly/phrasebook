@@ -191,6 +191,14 @@ def main() -> int:
                 if not gap or filled.count("⟦") != 1 or filled.count("⟧") != 1 or not re.search(r"⟦[^⟦⟧]+⟧", filled):
                     problems.append(f"lang/{lang['code']}/phrases.json: {pid} \"filled\" must mark one example, ⟦like this⟧, in a phrase with a gap")
 
+    # a guide's 🔊 buttons (data-sound="tone-1") play audio/<code>/<f|m>/sound-tone-1.mp3, made from lang/<code>/sounds.json
+    for guide in sorted(ROOT.glob("lang/*/guide.html")) + sorted(ROOT.glob("lang/*/for-*/guide.html")):
+        code = guide.relative_to(ROOT).parts[1]
+        for name in sorted(set(re.findall(r'data-sound="([^"]+)"', guide.read_text(encoding="utf-8")))):
+            for folder in ("f", "m"):
+                if not (ROOT / "audio" / code / folder / f"sound-{name}.mp3").exists():
+                    problems.append(f"{guide.relative_to(ROOT)}: no audio/{code}/{folder}/sound-{name}.mp3 for its {name!r} button: add it to lang/{code}/sounds.json and run generate_audio.py")
+
     # the coverage map on the About page, drawn for the languages there are now
     try:
         drawn = re.search(r'data-languages="([^"]*)"', (ROOT / "map.svg").read_text(encoding="utf-8")).group(1).split()

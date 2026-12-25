@@ -2,6 +2,13 @@
 
 Ideas we've discussed but not built yet.
 
+## Hear the tones (Mandarin built in v123, English guide only)
+How it works: lang/<code>/sounds.json lists the text for each sound; generate_audio.py makes audio/<code>/<f|m>/sound-<name>.mp3 (plus "joined" clips such as Hear all the tones, with ffmpeg); a guide button has data-sound="<name>". check_data.py checks every button has both clips. Single syllables are a weak spot for the voices: measure each clip's pitch (rising, falling, level) and, best, have a speaker listen. The Mandarin male phrase voice (Yunyang) said a lone 妈 low and falling, so the tone clips use Yunxi.
+- Ask the user who asked for it to listen to the Mandarin clips.
+- Vietnamese (6 tones: ma, má, mà, mả, mã, mạ), Thai (5), Lao (6): the same, with example words chosen for each.
+- The de/fr/es guides for Mandarin: copy the buttons into lang/zh/for-*/guide.html.
+- A tone game: play a syllable, pick which tone it was from the choices (in the guide, or as a Learn set). Reuses the same clips; would want more syllables than ma, so it isn't one word learned by heart.
+
 ## Learn tab (built in v121): follow-ups
 Decided: its own tab (second, after List), its own file (learn.js), sets of 5 with a first set of 4, no confidence buttons. A phrase is mastered after 3 right in a row, the questions getting harder (hear it → pick the meaning; see the meaning → pick the phrase; say it, then check). A miss starts it over. The set order is LEARN_SETS in learn.js; phrases not listed follow in sets of 5.
 - Should Learn be the first page for new users, instead of the List?

@@ -1,7 +1,7 @@
 "use strict";
 
 // This copy of the app's version. It must match CACHE in sw.js; a newer CACHE on the server means an update.
-const VERSION = "phrasebook-v122";
+const VERSION = "phrasebook-v123";
 // The version people see: release.revision, such as 0.7.42. VERSION counts every release (it is what tells the app an
 // update is waiting); each release starts at its first VERSION number, and the revision counts on from there.
 // A new release (0.8, or 1.0) is one more line here, with the first VERSION number that belongs to it.
@@ -1205,7 +1205,11 @@ async function renderGuide() {
   try {
     const yours = state.known.code;
     const html = await (yours !== "en" ? get(`lang/${code}/for-${yours}/guide.html`).catch(() => get(`lang/${code}/guide.html`)) : get(`lang/${code}/guide.html`));
-    if (state.mode === "guide" && state.lang.code === code) main.innerHTML = html;
+    if (state.mode === "guide" && state.lang.code === code) {
+      main.innerHTML = html;
+      // sounds of the language on their own, such as each Mandarin tone (lang/<code>/sounds.json), played like a phrase
+      main.querySelectorAll("[data-sound]").forEach((btn) => btn.onclick = () => speak({ id: "sound-" + btn.dataset.sound, text: btn.dataset.text || "" }));
+    }
   } catch {
     if (state.mode === "guide") main.innerHTML = `<p class="note">${t("The guide isn't available offline until {name} has finished downloading.", { name: esc(langName(state.lang)) })}</p>`;
   }

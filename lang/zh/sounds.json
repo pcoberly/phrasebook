@@ -1,0 +1,18 @@
+{
+ "rate": "-40%",
+ "voices": {"m": "zh-CN-YunxiNeural"},
+ "sounds": {
+  "tone-1": "妈",
+  "tone-2": "麻",
+  "tone-3": "马",
+  "tone-4": "骂",
+  "tone-0": "妈妈",
+  "nihao": "你好",
+  "bushi": "不是",
+  "yibian": "一遍",
+  "yibai": "一百"
+ },
+ "joined": {
+  "tones": ["tone-1", "tone-2", "tone-3", "tone-4", "tone-0"]
+ }
+}
