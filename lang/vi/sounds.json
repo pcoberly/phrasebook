@@ -1,0 +1,16 @@
+{
+ "rate": "-40%",
+ "sounds": {
+  "tone-ngang": "ma",
+  "tone-huyen": "mà",
+  "tone-sac": "má",
+  "tone-hoi": "mả",
+  "tone-nga": "mã",
+  "tone-nang": "mạ",
+  "cung": "cũng",
+  "mot": "một"
+ },
+ "joined": {
+  "tones": ["tone-ngang", "tone-huyen", "tone-sac", "tone-hoi", "tone-nga", "tone-nang"]
+ }
+}

@@ -2,10 +2,11 @@
 
 Ideas we've discussed but not built yet.
 
-## Hear the tones (Mandarin built in v123, English guide only)
+## Hear the tones (Mandarin v123, Vietnamese v124; English guides only)
 How it works: lang/<code>/sounds.json lists the text for each sound; generate_audio.py makes audio/<code>/<f|m>/sound-<name>.mp3 (plus "joined" clips such as Hear all the tones, with ffmpeg); a guide button has data-sound="<name>". check_data.py checks every button has both clips. Single syllables are a weak spot for the voices: measure each clip's pitch (rising, falling, level) and, best, have a speaker listen. The Mandarin male phrase voice (Yunyang) said a lone 妈 low and falling, so the tone clips use Yunxi.
 - Ask the user who asked for it to listen to the Mandarin clips.
-- Vietnamese (6 tones: ma, má, mà, mả, mã, mạ), Thai (5), Lao (6): the same, with example words chosen for each.
+- Vietnamese: built in v124 (English guide). The voices say a lone mã with no catch and no high end (closer to the southern way), and mạ not cut short, so the guide adds cũng (also) and một (one), which show those two tones clearly. Only two Vietnamese voices exist, so no other voice to try. Have a Vietnamese speaker listen.
+- Thai (5), Lao (6): the same, with example words chosen for each.
 - The de/fr/es guides for Mandarin: copy the buttons into lang/zh/for-*/guide.html.
 - A tone game: play a syllable, pick which tone it was from the choices (in the guide, or as a Learn set). Reuses the same clips; would want more syllables than ma, so it isn't one word learned by heart.
 

@@ -10,6 +10,7 @@ warning shows on the check's summary, so a size problem gets noticed whoever mad
 Usage:  python check_data.py
 """
 import collections
+import hashlib
 import json
 import os
 import re
@@ -190,6 +191,27 @@ def main() -> int:
                 gap = re.search(r"\.\.\.|…", form.get("text", e.get("text", "")))
                 if not gap or filled.count("⟦") != 1 or filled.count("⟧") != 1 or not re.search(r"⟦[^⟦⟧]+⟧", filled):
                     problems.append(f"lang/{lang['code']}/phrases.json: {pid} \"filled\" must mark one example, ⟦like this⟧, in a phrase with a gap")
+
+    # each language pack lists its files with a hash, so devices fetch exactly what changed: a file edited after
+    # generate_audio.py last ran (a guide, say) keeps its old hash, and devices that have the language never get it
+    for pack in sorted(ROOT.glob("lang/*/pack.json")):
+        listed = json.loads(pack.read_text(encoding="utf-8"))
+        entries = dict(listed.get("files", {}))
+        for group in listed.get("forBase", {}).values():
+            entries.update(group)
+        stale = []
+        for rel, digest in entries.items():
+            f = ROOT / rel
+            if not f.exists():
+                stale.append(f"{rel} (missing)")
+                continue
+            data = f.read_bytes()
+            if f.suffix in (".json", ".html"):
+                data = data.replace(b"\r\n", b"\n")
+            if hashlib.sha1(data).hexdigest()[:12] != digest:
+                stale.append(rel)
+        if stale:
+            problems.append(f"{pack.relative_to(ROOT)} is out of date for {', '.join(stale[:5])}{' and more' if len(stale) > 5 else ''}: run python3 generate_audio.py")
 
     # a guide's 🔊 buttons (data-sound="tone-1") play audio/<code>/<f|m>/sound-tone-1.mp3, made from lang/<code>/sounds.json
     for guide in sorted(ROOT.glob("lang/*/guide.html")) + sorted(ROOT.glob("lang/*/for-*/guide.html")):
