@@ -1,0 +1,13 @@
+{
+ "rate": "-40%",
+ "sounds": {
+  "tone-mid": "คา",
+  "tone-low": "ข่า",
+  "tone-falling": "ค่า",
+  "tone-high": "ค้า",
+  "tone-rising": "ขา"
+ },
+ "joined": {
+  "tones": ["tone-mid", "tone-low", "tone-falling", "tone-high", "tone-rising"]
+ }
+}

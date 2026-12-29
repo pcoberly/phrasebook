@@ -1,0 +1,11 @@
+{
+ "rate": "-40%",
+ "sounds": {
+  "maa-come": "ມາ",
+  "maa-dog": "ໝາ",
+  "maa-horse": "ມ້າ"
+ },
+ "joined": {
+  "tones": ["maa-come", "maa-dog", "maa-horse"]
+ }
+}

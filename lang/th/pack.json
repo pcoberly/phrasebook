@@ -1,8 +1,9 @@
 {
- "bytes": 2613192,
+ "bytes": 2959597,
  "files": {
   "lang/th/phrases.json": "17de85832933",
-  "lang/th/guide.html": "8dc6cbb1d141",
+  "lang/th/guide.html": "872bbaf1867f",
+  "lang/th/shapes.json": "c86468ef7de7",
   "audio/th/f/hello.mp3": "c377430b4b1f",
   "audio/th/f/good-morning.mp3": "bef38b5fd620",
   "audio/th/f/good-night.mp3": "af9e5985426d",
@@ -94,6 +95,12 @@
   "audio/th/f/leave-me-alone.mp3": "debab33a2e79",
   "audio/th/f/need-doctor.mp3": "a2a04e1f1289",
   "audio/th/f/pharmacy.mp3": "7e726cc48b73",
+  "audio/th/f/sound-tone-mid.mp3": "712e9774e4ce",
+  "audio/th/f/sound-tone-low.mp3": "f8e4c11ef8e6",
+  "audio/th/f/sound-tone-falling.mp3": "cf3b852c859c",
+  "audio/th/f/sound-tone-high.mp3": "6bb9135830e5",
+  "audio/th/f/sound-tone-rising.mp3": "dcdf479150f9",
+  "audio/th/f/sound-tones.mp3": "62f7665cc957",
   "audio/th/m/hello.mp3": "a2f5a1bf4855",
   "audio/th/m/good-morning.mp3": "111dc7431b77",
   "audio/th/m/good-night.mp3": "121479ad631d",
@@ -184,7 +191,13 @@
   "audio/th/m/help.mp3": "babba587e133",
   "audio/th/m/leave-me-alone.mp3": "80401a717b8c",
   "audio/th/m/need-doctor.mp3": "866f926601f9",
-  "audio/th/m/pharmacy.mp3": "1816e16403ec"
+  "audio/th/m/pharmacy.mp3": "1816e16403ec",
+  "audio/th/m/sound-tone-mid.mp3": "3a11df065611",
+  "audio/th/m/sound-tone-low.mp3": "2d3b5d3b4f86",
+  "audio/th/m/sound-tone-falling.mp3": "5ca3d902b263",
+  "audio/th/m/sound-tone-high.mp3": "df83220a2a61",
+  "audio/th/m/sound-tone-rising.mp3": "cb95a47efd2c",
+  "audio/th/m/sound-tones.mp3": "9d0937dba616"
  },
  "forBase": {
   "de": {

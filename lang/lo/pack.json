@@ -1,8 +1,9 @@
 {
- "bytes": 2593588,
+ "bytes": 2789926,
  "files": {
   "lang/lo/phrases.json": "311185a8cb4c",
-  "lang/lo/guide.html": "0fee4bb5df44",
+  "lang/lo/guide.html": "66539c3ef7a1",
+  "lang/lo/shapes.json": "c891d1b9d5af",
   "audio/lo/f/hello.mp3": "72084c5ffc9d",
   "audio/lo/f/good-morning.mp3": "46a843aefb39",
   "audio/lo/f/good-night.mp3": "b8df836f7d0a",
@@ -94,6 +95,10 @@
   "audio/lo/f/leave-me-alone.mp3": "c03f3f8a9679",
   "audio/lo/f/need-doctor.mp3": "35db0f23f257",
   "audio/lo/f/pharmacy.mp3": "fb6a18f9ba5f",
+  "audio/lo/f/sound-maa-come.mp3": "ff2ac9f1bd65",
+  "audio/lo/f/sound-maa-dog.mp3": "dd2e742e4676",
+  "audio/lo/f/sound-maa-horse.mp3": "5aea6582e847",
+  "audio/lo/f/sound-tones.mp3": "315be8901edf",
   "audio/lo/m/hello.mp3": "4337b8987435",
   "audio/lo/m/good-morning.mp3": "45361f359514",
   "audio/lo/m/good-night.mp3": "5f76a589d49f",
@@ -184,7 +189,11 @@
   "audio/lo/m/help.mp3": "6dc76ad6e69b",
   "audio/lo/m/leave-me-alone.mp3": "be5b4534630d",
   "audio/lo/m/need-doctor.mp3": "b4b064c0fb83",
-  "audio/lo/m/pharmacy.mp3": "9433adca65ab"
+  "audio/lo/m/pharmacy.mp3": "9433adca65ab",
+  "audio/lo/m/sound-maa-come.mp3": "f062c8cc658c",
+  "audio/lo/m/sound-maa-dog.mp3": "1727f866d967",
+  "audio/lo/m/sound-maa-horse.mp3": "96e7480bbf9a",
+  "audio/lo/m/sound-tones.mp3": "e628f08cc04c"
  },
  "forBase": {
   "de": {

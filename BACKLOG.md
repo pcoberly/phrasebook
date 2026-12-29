@@ -2,12 +2,14 @@
 
 Ideas we've discussed but not built yet.
 
-## Hear the tones (Mandarin v123, Vietnamese v124, pitch lines v125; English guides only)
+## Hear the tones (Mandarin v123, Vietnamese v124, pitch lines v125, Thai and Lao v126; English guides only)
 Pitch lines: generate_audio.py measures each sound's pitch into lang/<code>/shapes.json (numpy); the guide draws it beside each 🔊 on one scale per voice, with a dot that follows the sound. Thai and Lao get these for free once they have sounds.json.
 How it works: lang/<code>/sounds.json lists the text for each sound; generate_audio.py makes audio/<code>/<f|m>/sound-<name>.mp3 (plus "joined" clips such as Hear all the tones, with ffmpeg); a guide button has data-sound="<name>". check_data.py checks every button has both clips. Single syllables are a weak spot for the voices: measure each clip's pitch (rising, falling, level) and, best, have a speaker listen. The Mandarin male phrase voice (Yunyang) said a lone 妈 low and falling, so the tone clips use Yunxi.
 - Ask the user who asked for it to listen to the Mandarin clips.
 - Vietnamese: built in v124 (English guide). The voices say a lone mã with no catch and no high end (closer to the southern way), and mạ not cut short, so the guide adds cũng (also) and một (one), which show those two tones clearly. Only two Vietnamese voices exist, so no other voice to try. Have a Vietnamese speaker listen.
-- Thai (5), Lao (6): the same, with example words chosen for each.
+- Thai: done in v126 with the kh-set (คา ข่า ค่า ค้า ขา). Both voices let a lone mid tone drift down about 4 semitones (the low one falls about 7); the guide says so. The falling, high and rising tones measure right.
+- Lao: done in v126, but only three words (ມາ come, ໝາ dog, ມ້າ horse), described by what you hear, not by tone names: with the kh-set (ຂາ ຄາ ຂ່າ ຄ່າ ຂ້າ ຄ້າ) both voices make all six fall, with no rise, so they couldn't show six tones honestly. Only two Lao voices exist. A full six-tone table needs a Lao speaker, ideally recordings.
+- Remaining: the de/fr/es guides for these four languages. The tone game is on hold.
 - The de/fr/es guides for Mandarin: copy the buttons into lang/zh/for-*/guide.html.
 - A tone game: play a syllable, pick which tone it was from the choices (in the guide, or as a Learn set). Reuses the same clips; would want more syllables than ma, so it isn't one word learned by heart.
 

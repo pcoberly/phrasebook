@@ -68,6 +68,20 @@ test("the Vietnamese guide plays each of its six tones", async () => {
   assert.deepStrictEqual(page.errors, []);
 });
 
+for (const [lang, first, n] of [["th", "tone-mid", 5], ["lo", "maa-come", 3]]) {
+  test(`the ${lang} guide plays its tones, each with a pitch line`, async () => {
+    const page = await open({ lang });
+    await page.locator(".tab[data-mode='guide']").click();
+    await page.locator(`[data-sound='${first}']`).waitFor();
+    assert.strictEqual(await page.locator("table [data-sound]").count(), n);
+    await page.locator("svg.pitch path").first().waitFor();
+    assert.strictEqual(await page.locator("svg.pitch").count(), n + 1, "and a wide one under Hear all");
+    await page.locator(`[data-sound='${first}']`).click();
+    await page.waitForFunction(() => window.__played.some((s) => s.startsWith("blob:")));
+    assert.deepStrictEqual(page.errors, []);
+  });
+}
+
 test("Share shows a QR code that works offline, and Send the link", async () => {
   const page = await open();
   await page.locator(".tab[data-mode='more']").click();
