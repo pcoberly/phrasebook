@@ -28,12 +28,16 @@ test("the first set: meet each phrase, practice until all are known, and set 2 u
   assert.match(await page.locator(".lnext").innerText(), /Hello/);
   assert.strictEqual(await page.locator(".lset.later").first().isDisabled(), true, "later sets are locked");
   await meetAll(page);
-  // 4 phrases, 3 right in a row each: 12 questions, getting harder (hear it, pick the phrase, say it)
+  // 4 phrases, 3 right in a row each: 12 questions, getting harder (hear it, pick the phrase, say it), and near the
+  // end some already known ones asked again
   const kinds = new Set();
-  for (let i = 0; i < 12; i++) {
+  let asked = 0;
+  while (!(await page.locator(".summary").count()) && asked < 40) {
     kinds.add(await page.locator(".card.q .label").innerText());
     await practice(page);
+    asked++;
   }
+  assert.ok(asked >= 12 && asked < 30, `${asked} questions`);
   await page.locator(".summary").waitFor();
   assert.strictEqual(kinds.size, 3, "three kinds of question");
   assert.strictEqual((await stored(page, "learn-ja")).done, 1);
@@ -79,4 +83,21 @@ test("a language in the Latin alphabet has no switch", async () => {
   const page = await open({ lang: "es" });
   await page.locator(".tab[data-mode='learn']").click();
   assert.strictEqual(await page.locator("#lwriting").count(), 0);
+});
+
+test("with one phrase left, known ones come back in between instead of the same one over and over", async () => {
+  const page = await open({ storage: { "learn-ja": { done: 0, streak: { hello: 3, "thank-you": 3, please: 3 } } } });
+  await page.locator(".tab[data-mode='learn']").click();
+  await page.locator("#lstart").click(); // Continue: straight to practice
+  const seen = [];
+  // the one left, a known one, the one left, a known one, the one left: mastered, and the set is done
+  for (let i = 0; i < 5; i++) {
+    seen.push(await page.evaluate(() => lesson.current));
+    await practice(page);
+  }
+  for (let i = 1; i < seen.length; i++) assert.notStrictEqual(seen[i], seen[i - 1], `asked twice in a row: ${seen}`);
+  assert.strictEqual(seen.filter((id) => id === "excuse-me").length, 3, `the one left: ${seen}`);
+  await page.locator(".summary").waitFor();
+  assert.ok(seen.some((id) => id !== "excuse-me"), `known ones mixed in: ${seen}`);
+  assert.deepStrictEqual(page.errors, []);
 });

@@ -135,17 +135,29 @@ function renderMeet() {
 }
 
 // the next phrase to ask about: one not yet mastered, not the one just asked if there is another
+// Near the end of a set, with only one or two phrases still to master, the ones already known come back in between,
+// so the last phrase isn't asked over and over and the others stay fresh (lesson.review marks such a question).
 function nextPhrase() {
-  const open = lesson.phrases.filter((p) => (lesson.streak[p.id] || 0) < REPEAT);
+  const known = (p) => (lesson.streak[p.id] || 0) >= REPEAT;
+  const open = lesson.phrases.filter((p) => !known(p));
+  lesson.review = false;
   if (!open.length) return null;
-  const pool = open.length > 1 ? open.filter((p) => p.id !== lesson.last) : open;
-  return pool[Math.floor(Math.random() * pool.length)];
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  const done = lesson.phrases.filter((p) => known(p) && p.id !== lesson.last);
+  const justAskedOpen = open.some((p) => p.id === lesson.last);
+  if (done.length && justAskedOpen && (open.length === 1 || (open.length === 2 && Math.random() < 0.5))) {
+    lesson.review = true;
+    return pick(done);
+  }
+  return pick(open.length > 1 ? open.filter((p) => p.id !== lesson.last) : open);
 }
 // right or wrong: counts towards the phrase's mastery here and the card's progress everywhere
 function answered(p, dir, ok) {
   const was = (state.progress[keyOf(p, dir)]?.box || 0) >= LEARNED;
   grade(keyOf(p, dir), ok);
-  lesson.streak[p.id] = ok ? (lesson.streak[p.id] || 0) + 1 : 0;
+  // a known phrase asked again stays known when right; a miss means one more right answer to master it again
+  if (lesson.review) lesson.streak[p.id] = ok ? REPEAT : REPEAT - 1;
+  else lesson.streak[p.id] = ok ? (lesson.streak[p.id] || 0) + 1 : 0;
   lesson.last = p.id;
   if (!lesson.again) saveLearn({ ...learnState(), streak: lesson.streak });
   if (ok) cheer(!was && state.progress[keyOf(p, dir)].box >= LEARNED, ".card.q");
@@ -157,7 +169,8 @@ function renderPractice() {
   const p = nextPhrase();
   if (!p) return finishSet();
   lesson.current = p.id;
-  const level = Math.min(lesson.streak[p.id] || 0, REPEAT - 1);
+  // a review can be any kind of question; otherwise the kind follows how far the phrase has got
+  const level = lesson.review ? Math.floor(Math.random() * REPEAT) : Math.min(lesson.streak[p.id] || 0, REPEAT - 1);
   const total = lesson.phrases.length * REPEAT;
   const got = lesson.phrases.reduce((n, x) => n + Math.min(lesson.streak[x.id] || 0, REPEAT), 0);
   const head = `
