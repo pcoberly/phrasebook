@@ -101,3 +101,24 @@ test("with one phrase left, known ones come back in between instead of the same 
   assert.ok(seen.some((id) => id !== "excuse-me"), `known ones mixed in: ${seen}`);
   assert.deepStrictEqual(page.errors, []);
 });
+
+test("every fourth question is a phrase from a set already learned, and it doesn't hold up the set", async () => {
+  const page = await open({ storage: { "learn-ja": { done: 2, streak: {} } } });
+  await meetAll(page); // set 3
+  const earlier = await page.evaluate(() => learnSets().slice(0, 2).flat().map((p) => p.id));
+  const current = await page.evaluate(() => lesson.phrases.map((p) => p.id));
+  const seen = [];
+  for (let i = 0; i < 8; i++) {
+    seen.push([await page.evaluate(() => lesson.current), await page.locator(".roundbar").innerText()]);
+    await practice(page);
+  }
+  for (const i of [3, 7]) {
+    assert.ok(earlier.includes(seen[i][0]), `question ${i + 1} is from an earlier set: ${seen[i][0]}`);
+    assert.match(seen[i][1], /Review from set [12]/);
+  }
+  assert.notStrictEqual(seen[3][0], seen[7][0], "not the same one twice");
+  for (const i of [0, 1, 2, 4, 5, 6]) assert.ok(current.includes(seen[i][0]), `question ${i + 1} is from set 3`);
+  const streak = (await stored(page, "learn-ja")).streak;
+  assert.ok(!(seen[3][0] in streak), "an earlier phrase doesn't count towards this set");
+  assert.deepStrictEqual(page.errors, []);
+});

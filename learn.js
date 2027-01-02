@@ -137,11 +137,32 @@ function renderMeet() {
 // the next phrase to ask about: one not yet mastered, not the one just asked if there is another
 // Near the end of a set, with only one or two phrases still to master, the ones already known come back in between,
 // so the last phrase isn't asked over and over and the others stay fresh (lesson.review marks such a question).
+// Every EARLIER_EVERY-th question is a phrase from a set already done, so earlier sets don't fade while you learn
+// new ones: the most overdue on the cards first (either direction), else the one that comes due soonest, never the
+// same one twice in a round. It counts on the cards like any answer, and never holds up the set under way.
+const EARLIER_EVERY = 4;
+function earlierPhrase() {
+  const earlier = learnSets().slice(0, Math.min(learnState().done, lesson.set)).flat();
+  if (!earlier.length || (lesson.asked || 0) % EARLIER_EVERY !== EARLIER_EVERY - 1) return null;
+  const seen = lesson.earlierSeen || (lesson.earlierSeen = []);
+  const due = (p) => Math.min(...["to", "from"].map((d) => state.progress[keyOf(p, d)]?.due ?? 0));
+  const pool = earlier.filter((p) => !seen.includes(p.id) && p.id !== lesson.last);
+  if (!pool.length) return null;
+  const p = pool.reduce((a, b) => (due(b) < due(a) ? b : a));
+  seen.push(p.id);
+  return p;
+}
 function nextPhrase() {
   const known = (p) => (lesson.streak[p.id] || 0) >= REPEAT;
   const open = lesson.phrases.filter((p) => !known(p));
   lesson.review = false;
+  lesson.earlier = null;
   if (!open.length) return null;
+  const old = earlierPhrase();
+  if (old) {
+    lesson.earlier = learnSets().findIndex((set) => set.some((x) => x.id === old.id)) + 1;
+    return old;
+  }
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const done = lesson.phrases.filter((p) => known(p) && p.id !== lesson.last);
   const justAskedOpen = open.some((p) => p.id === lesson.last);
@@ -155,8 +176,11 @@ function nextPhrase() {
 function answered(p, dir, ok) {
   const was = (state.progress[keyOf(p, dir)]?.box || 0) >= LEARNED;
   grade(keyOf(p, dir), ok);
-  // a known phrase asked again stays known when right; a miss means one more right answer to master it again
-  if (lesson.review) lesson.streak[p.id] = ok ? REPEAT : REPEAT - 1;
+  // a known phrase asked again stays known when right; a miss means one more right answer to master it again;
+  // a phrase from an earlier set counts only on the cards
+  lesson.asked = (lesson.asked || 0) + 1;
+  if (lesson.earlier) { /* nothing more */ }
+  else if (lesson.review) lesson.streak[p.id] = ok ? REPEAT : REPEAT - 1;
   else lesson.streak[p.id] = ok ? (lesson.streak[p.id] || 0) + 1 : 0;
   lesson.last = p.id;
   if (!lesson.again) saveLearn({ ...learnState(), streak: lesson.streak });
@@ -170,11 +194,11 @@ function renderPractice() {
   if (!p) return finishSet();
   lesson.current = p.id;
   // a review can be any kind of question; otherwise the kind follows how far the phrase has got
-  const level = lesson.review ? Math.floor(Math.random() * REPEAT) : Math.min(lesson.streak[p.id] || 0, REPEAT - 1);
+  const level = lesson.review || lesson.earlier ? Math.floor(Math.random() * REPEAT) : Math.min(lesson.streak[p.id] || 0, REPEAT - 1);
   const total = lesson.phrases.length * REPEAT;
   const got = lesson.phrases.reduce((n, x) => n + Math.min(lesson.streak[x.id] || 0, REPEAT), 0);
   const head = `
-    <div class="roundbar"><span>${t("Set {n}", { n: lesson.set + 1 })} · ${t("{n} of {total} phrases known", { n: lesson.phrases.filter((x) => (lesson.streak[x.id] || 0) >= REPEAT).length, total: lesson.phrases.length })}</span><button class="mini ghost" id="lquit">${t("Back")}</button></div>
+    <div class="roundbar"><span>${t("Set {n}", { n: lesson.set + 1 })} · ${lesson.earlier ? t("Review from set {n}", { n: lesson.earlier }) : t("{n} of {total} phrases known", { n: lesson.phrases.filter((x) => (lesson.streak[x.id] || 0) >= REPEAT).length, total: lesson.phrases.length })}</span><button class="mini ghost" id="lquit">${t("Back")}</button></div>
     <div class="bar"><i style="width:${Math.round((100 * got) / total)}%"></i></div>`;
   const after = `<div class="reveal" id="reveal"></div><div class="row sticky hidden" id="nextrow"><button class="act next" id="next">${t("Next")} →</button></div>`;
   if (level < 2) {

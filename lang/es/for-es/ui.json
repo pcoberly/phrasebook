@@ -337,5 +337,6 @@
  "✗ Not yet": "✗ Todavía no",
  "Show the {name} writing": "Mostrar la escritura ({name})",
  "The phrases are shown in {name} writing, with how to say them.": "Las frases se muestran en su escritura ({name}), con cómo decirlas.",
- "You learn to say and understand the phrases, from the sounds-like spelling and the audio.": "Aprendes a decir y entender las frases, con la pronunciación escrita y el audio."
+ "You learn to say and understand the phrases, from the sounds-like spelling and the audio.": "Aprendes a decir y entender las frases, con la pronunciación escrita y el audio.",
+ "Review from set {n}": "Repaso del grupo {n}"
 }

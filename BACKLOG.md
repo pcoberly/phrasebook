@@ -16,7 +16,7 @@ How it works: lang/<code>/sounds.json lists the text for each sound; generate_au
 ## Learn tab (built in v121): follow-ups
 Decided: its own tab (second, after List), its own file (learn.js), sets of 5 with a first set of 4, no confidence buttons. A phrase is mastered after 3 right in a row, the questions getting harder (hear it → pick the meaning; see the meaning → pick the phrase; say it, then check). A miss starts it over. The set order is LEARN_SETS in learn.js; phrases not listed follow in sets of 5.
 - Should Learn be the first page for new users, instead of the List?
-- Daily review on the Learn page: "5 phrases to review", from the cards that are due, so earlier sets don't fade.
+- Earlier sets: built in v128, every 4th Learn question is from a finished set (most overdue first). Still open: a separate "phrases to review" list on the Learn page.
 - Badges for sets ("First set", "Ready for a café" when the food sets are done).
 - Review the set order with real use (Japanese first). Numbers 1–10 come early; maybe later for some.
 - Groups for the other big topics (Getting around has 15, Numbers 14).
